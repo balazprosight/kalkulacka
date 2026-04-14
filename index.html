@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>Profesionálna Offsetová Kalkulačka</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 p-4 md:p-10 font-sans text-slate-900">
+
+    <div class="max-w-5xl mx-auto bg-white shadow-2xl rounded-3xl overflow-hidden border border-slate-200">
+        <div class="bg-slate-800 p-8 text-white text-center">
+            <h1 class="text-3xl font-extrabold uppercase tracking-tighter">Analýza: Offsetová hypotéka vs. Investovanie</h1>
+            <p class="text-slate-400 mt-2 font-medium italic text-sm">Matematicky presné porovnanie anuitného splácania a zloženého úročenia</p>
+        </div>
+
+        <div class="p-8 grid grid-cols-1 md:grid-cols-2 gap-10">
+            <div class="space-y-6">
+                <h2 class="text-xl font-bold border-b pb-2 text-slate-700">Parametre hypotéky</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-black text-slate-500 uppercase">Zostatok úveru (€)</label>
+                        <input type="number" id="loanAmount" value="100000" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase">Úrok (% p.a.)</label>
+                        <input type="number" id="interestRate" value="3.34" step="0.01" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase">Doba (roky)</label>
+                        <input type="number" id="termYears" value="30" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg outline-none">
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 p-6 rounded-2xl border border-blue-100 shadow-inner">
+                    <label class="block text-sm font-black text-blue-800 uppercase mb-2">Suma úspor / Investície (€)</label>
+                    <input type="number" id="extraCash" value="10000" class="w-full p-4 border-2 border-blue-300 rounded-xl text-2xl font-bold text-blue-900 focus:ring-4 focus:ring-blue-200 outline-none">
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <h2 class="text-xl font-bold border-b pb-2 text-slate-700">Parametre investície</h2>
+                <div>
+                    <label class="block text-xs font-black text-slate-500 uppercase">Očakávaný výnos fondu (% p.a.)</label>
+                    <input type="number" id="investReturn" value="4.5" step="0.1" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg outline-none text-green-700 font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-slate-500 uppercase">Horizont porovnania (roky)</label>
+                    <input type="number" id="compareYears" value="10" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-lg outline-none">
+                    <p class="text-[10px] text-slate-400 mt-1 italic leading-tight">Po koľkých rokoch sa pozrieme na výsledok (napr. koniec fixácie).</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-8 pb-10 text-center">
+            <button onclick="calculate()" class="w-full py-5 bg-slate-800 hover:bg-black text-white font-black text-xl rounded-2xl shadow-xl transition transform active:scale-95 uppercase">
+                Vypočítať reálny rozdiel
+            </button>
+        </div>
+
+        <div id="results" class="hidden border-t bg-white p-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="p-6 bg-slate-50 rounded-2xl border text-center">
+                    <p class="text-xs font-bold text-slate-400 uppercase">Preplatok úveru (Total)</p>
+                    <p id="totalInterest" class="text-xl font-bold">0 €</p>
+                </div>
+                <div class="p-6 bg-blue-50 rounded-2xl border border-blue-100 text-center">
+                    <p class="text-xs font-bold text-blue-600 uppercase">Úspora Offsetom</p>
+                    <p id="offsetSavings" class="text-xl font-bold">0 €</p>
+                    <p class="text-[10px] text-blue-400 mt-1">za zvolený horizont</p>
+                </div>
+                <div class="p-6 bg-green-50 rounded-2xl border border-green-200 text-center">
+                    <p class="text-xs font-bold text-green-600 uppercase">Čistý zisk investície</p>
+                    <p id="investGain" class="text-xl font-bold">0 €</p>
+                    <p class="text-[10px] text-green-400 mt-1">za zvolený horizont</p>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-blue-700 p-8 rounded-3xl text-white shadow-2xl text-center">
+                <p class="text-sm font-bold uppercase opacity-70">O koľko viac má klient vďaka investovaniu</p>
+                <p id="netDifference" class="text-5xl font-black my-2">0 €</p>
+                <p id="recommendation" class="text-sm italic opacity-90"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            const P = parseFloat(document.getElementById('loanAmount').value);
+            const rYear = parseFloat(document.getElementById('interestRate').value) / 100;
+            const nYears = parseFloat(document.getElementById('termYears').value);
+            const S = parseFloat(document.getElementById('extraCash').value);
+            const iYear = parseFloat(document.getElementById('investReturn').value) / 100;
+            const horizon = parseFloat(document.getElementById('compareYears').value);
+
+            const rMonth = rYear / 12;
+            const nMonths = nYears * 12;
+            const hMonths = horizon * 12;
+
+            // 1. ANUITA (Mesačná splátka štandard)
+            const M = (P * rMonth) / (1 - Math.pow(1 + rMonth, -nMonths));
+            const totalInterestFull = (M * nMonths) - P;
+
+            // 2. OFFSET VÝPOČET (Simulácia splácania mesiac po mesiaci)
+            let balanceStandard = P;
+            let balanceOffset = P;
+            let totalIntStandard = 0;
+            let totalIntOffset = 0;
+
+            for (let i = 1; i <= hMonths; i++) {
+                // Štandard
+                let intStand = balanceStandard * rMonth;
+                totalIntStandard += intStand;
+                balanceStandard -= (M - intStand);
+
+                // Offset (Úrok sa počíta z rozdielu, ale splátka M ostáva rovnaká)
+                let effectiveBalance = Math.max(0, balanceOffset - S);
+                let intOff = effectiveBalance * rMonth;
+                totalIntOffset += intOff;
+                balanceOffset -= (M - intOff);
+            }
+
+            const offsetSavings = totalIntStandard - totalIntOffset;
+
+            // 3. INVESTÍCIA (Zložené úročenie)
+            const investFV = S * Math.pow(1 + iYear, horizon);
+            const investGain = investFV - S;
+
+            const diff = investGain - offsetSavings;
+
+            // ZOBRAZENIE
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('totalInterest').innerText = Math.round(totalInterestFull).toLocaleString() + " €";
+            document.getElementById('offsetSavings').innerText = Math.round(offsetSavings).toLocaleString() + " €";
+            document.getElementById('investGain').innerText = Math.round(investGain).toLocaleString() + " €";
+            document.getElementById('netDifference').innerText = Math.round(diff).toLocaleString() + " €";
+
+            const rec = diff > 0 
+                ? "Investovaním klient získa výrazne vyššiu hodnotu majetku, než akú ušetrí pasívnym bilancovaním v banke."
+                : "V tomto nastavení je offset mierne výhodnejší, zvážte zmenu stratégie.";
+            document.getElementById('recommendation').innerText = rec;
+            
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
